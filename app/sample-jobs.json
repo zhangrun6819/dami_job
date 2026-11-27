@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "title": "AI 应用开发实习生（演示）",
+      "boss_name": "大米演示公司",
+      "location": "杭州·西湖区",
+      "salary": "200-300 元/天",
+      "jd": "使用 Python 开发面向求职者的检索与问答功能，协助验证模型输出。",
+      "job_link": "https://example.com/demo-internship",
+      "source": "本地演示"
+    }
+  ]
+}

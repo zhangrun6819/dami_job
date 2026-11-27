@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>大米求职</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      color: #1d1d1f;
+      background: #f5f5f7;
+      --muted: #5b5b61;
+      --line: #dedee3;
+      --blue: #005bb5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #fff; border-bottom: 1px solid var(--line); }
+    .wrap { width: min(100% - 64px, 1080px); margin-inline: auto; }
+    .brand { display: flex; align-items: center; gap: 9px; height: 52px; font-weight: 650; }
+    .brand-mark { width: 9px; height: 15px; border-radius: 65% 45% 70% 45%; background: #1d1d1f; transform: rotate(32deg); }
+    main { padding-block: 54px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); line-height: 1.08; letter-spacing: -.04em; }
+    h2 { font-size: 1.35rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .toolbar, .filters, .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .toolbar { margin: 24px 0 26px; }
+    .live-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 24px 0 26px; color: var(--muted); }
+    body[data-live] .local-only { display: none; }
+    button, select, input, .button {
+      font: inherit;
+      min-height: 40px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid #cfcfd5;
+      background: #fff;
+      color: inherit;
+    }
+    button, select, .button { cursor: pointer; }
+    .primary { background: #1d1d1f; border-color: #1d1d1f; color: #fff; }
+    button:hover, .button:hover { border-color: #707077; }
+    button:disabled { opacity: .55; cursor: wait; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    a { color: var(--blue); text-underline-offset: 3px; }
+    .button { display: inline-flex; align-items: center; text-decoration: none; }
+    .board { border: 1px solid var(--line); border-radius: 18px; background: #fff; overflow: hidden; }
+    .filters { padding: 16px 22px; border-bottom: 1px solid var(--line); }
+    label { color: var(--muted); }
+    #min-score { width: 78px; }
+    #count { margin-left: auto; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #status:not(:empty) { margin-block: 0 16px; }
+    .error { color: #a12f24; }
+    article { padding: 23px 22px; }
+    article + article { border-top: 1px solid var(--line); }
+    .job-header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+    .metadata { color: var(--muted); margin-top: 5px; overflow-wrap: anywhere; }
+    .score { white-space: nowrap; font-size: .93rem; color: var(--muted); }
+    .rated { color: #1d1d1f; font-size: 1.1rem; font-weight: 650; }
+    .reason { margin-top: 12px; }
+    .warning { color: #854313; margin-top: 5px; }
+    .reason, .warning, pre { overflow-wrap: anywhere; }
+    .row-actions { margin-top: 14px; }
+    details { margin-top: 10px; }
+    summary { cursor: pointer; color: var(--blue); }
+    pre { font: inherit; white-space: pre-wrap; margin-bottom: 0; }
+    .empty { padding: 48px 22px; color: var(--muted); text-align: center; }
+    .greetings { margin: 13px 0 0; padding: 0; list-style: none; }
+    .greetings li { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+    .greetings button { flex-shrink: 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 570px) {
+      .wrap { width: calc(100% - 28px); }
+      main { padding-block: 32px; }
+      .filters, article { padding-inline: 14px; }
+      .filters select { max-width: 100%; }
+      #count { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="wrap brand"><span class="brand-mark" aria-hidden="true"></span>大米求职</div></header>
+  <main class="wrap">
+    <h1>实习岗位</h1>
+    <div class="toolbar local-only">
+      <button type="button" id="choose" class="primary">导入 JSON / CSV</button>
+      <input id="file" type="file" accept=".json,.csv" hidden>
+      <button type="button" id="public">拉取 Notion 实习</button>
+      <button type="button" id="score">AI 评分 · 5 条/批</button>
+    </div>
+    <div id="live-tools" class="live-tools" hidden>
+      <button type="button" id="refresh-live">检查更新</button>
+      <span id="live-info"></span>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section class="board" aria-label="岗位列表">
+      <div class="filters">
+        <select id="city" aria-label="城市"><option value="">全部城市</option></select>
+        <select id="category" aria-label="岗位类型"><option value="">全部类型</option></select>
+        <label for="min-score" class="local-only">最低分</label>
+        <input id="min-score" class="local-only" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="不限">
+        <select id="applied" class="local-only" aria-label="投递状态">
+          <option value="">全部状态</option><option value="false">未投递</option><option value="true">已投递</option>
+        </select>
+        <span id="count" aria-live="polite"></span>
+      </div>
+      <div id="jobs"></div>
+    </section>
+  </main>
+  <template id="job">
+    <article>
+      <div class="job-header">
+        <div><h2></h2><p class="metadata"></p></div>
+        <span class="score local-only"></span>
+      </div>
+      <p class="reason" hidden></p><p class="warning" hidden></p>
+      <details hidden><summary>岗位描述</summary><pre></pre></details>
+      <div class="row-actions">
+        <a class="button apply-link" target="_blank" rel="noopener noreferrer" hidden>查看原岗位</a>
+        <button type="button" class="greet local-only">生成打招呼文案</button>
+        <button type="button" class="mark local-only"></button>
+      </div>
+      <ol class="greetings" hidden></ol>
+    </article>
+  </template>
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const status = byId("status");
+    const fileInput = byId("file");
+    const greetingCache = new Map();
+    let latestLoad = 0;
+
+    function message(text, error = false) {
+      status.textContent = text;
+      status.classList.toggle("error", error);
+    }
+
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      const contentType = response.headers.get("Content-Type") || "";
+      const json = contentType.includes("application/json") ? await response.json() : {};
+      if (!response.ok) {
+        throw new Error(typeof json.detail === "string" ? json.detail : "请求失败（HTTP " + response.status + "）。");
+      }
+      return json;
+    }
+
+    function setOptions(select, first, values) {
+      const previous = select.value;
+      select.replaceChildren(new Option(first, ""), ...values.map(value => new Option(value, value)));
+      if (values.includes(previous)) select.value = previous;
+    }
+
+    async function run(button, pending, action) {
+      button.disabled = true;
+      message(pending);
+      try {
+        await action();
+      } catch (error) {
+        message(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function showGreetings(list, lines) {
+      list.replaceChildren(...lines.map(line => {
+        const item = document.createElement("li");
+        const text = document.createElement("span");
+        const copy = document.createElement("button");
+        text.textContent = line;
+        copy.type = "button";
+        copy.textContent = "复制";
+        copy.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(line);
+            copy.textContent = "已复制";
+          } catch {
+            message("浏览器未授权剪贴板，可选中文案手动复制。", true);
+          }
+        };
+        item.append(text, copy);
+        return item;
+      }));
+      list.hidden = false;
+    }
+
+    function renderJob(job) {
+      const article = byId("job").content.firstElementChild.cloneNode(true);
+      const find = selector => article.querySelector(selector);
+      find("h2").textContent = job.title;
+      find(".metadata").textContent = [job.company, job.cities?.join(" / ") || job.city, job.salary || "薪资未披露", job.category, job.source]
+        .filter(Boolean).join(" · ");
+      const score = find(".score");
+      score.textContent = job.score === null ? "待评分" : job.score + " / 100";
+      score.classList.toggle("rated", job.score !== null);
+      for (const [field, prefix] of [["reason", "匹配理由"], ["warning", "避坑提示"]]) {
+        const element = find("." + field);
+        element.textContent = job[field] ? prefix + " · " + job[field] : "";
+        element.hidden = !job[field];
+      }
+      if (job.jd) {
+        find("details").hidden = false;
+        find("pre").textContent = job.jd;
+      }
+      if (job.url) {
+        const link = find(".apply-link");
+        link.href = job.url;
+        link.hidden = false;
+      }
+      const greet = find(".greet");
+      const list = find(".greetings");
+      const cached = greetingCache.get(job.id);
+      if (cached && cached.jd === job.jd) showGreetings(list, cached.lines);
+      greet.onclick = () => run(greet, "正在生成打招呼文案…", async () => {
+        const {greetings} = await api("/api/jobs/" + job.id + "/greetings", {method: "POST"});
+        greetingCache.set(job.id, {jd: job.jd, lines: greetings});
+        showGreetings(list, greetings);
+        message("已生成 3 句打招呼文案。");
+      });
+      const mark = find(".mark");
+      mark.textContent = job.applied ? "已投递 · 撤销" : "标记已投递";
+      mark.onclick = () => run(mark, "正在保存投递状态…", async () => {
+        await api("/api/jobs/" + job.id + "/applied", {
+          method: "PATCH", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({applied: !job.applied}),
+        });
+        await loadJobs();
+        message(job.applied ? "已撤销投递标记。" : "已标记为已投递。");
+      });
+      return article;
+    }
+
+    async function loadJobs() {
+      const load = ++latestLoad;
+      const query = new URLSearchParams();
+      for (const [id, key] of [["city", "city"], ["category", "category"], ["min-score", "min_score"], ["applied", "applied"]]) {
+        const control = byId(id);
+        if (!control.validity.valid) {
+          control.reportValidity();
+          return;
+        }
+        if (control.value) query.set(key, control.value);
+      }
+      const data = await api("/api/jobs?" + query);
+      if (load !== latestLoad) return;
+      if (data.live) {
+        const updated = new Date(data.fetched_at).toLocaleString("zh-CN", {timeZone: "Asia/Shanghai"});
+        byId("live-info").textContent = (data.stale ? "官网暂不可达 · 上次更新 " : "腾讯招聘官网 · 更新于 ") + updated;
+      }
+      setOptions(byId("city"), "全部城市", data.cities);
+      setOptions(byId("category"), "全部类型", data.categories);
+      for (const key of ["city", "category"]) {
+        if (query.has(key) && !byId(key).value) return loadJobs();
+      }
+      byId("count").textContent = data.jobs.length + " 个岗位";
+      const jobs = byId("jobs");
+      if (data.jobs.length) {
+        jobs.replaceChildren(...data.jobs.map(renderJob));
+      } else {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = query.size || data.live ? "没有符合筛选条件的岗位。" : "导入 BOSS 导出文件，或拉取 Notion 实习岗位。";
+        jobs.replaceChildren(empty);
+      }
+    }
+
+    function showImport(result) {
+      const conflicts = result.conflicts ? "其中 " + result.conflicts + " 条的链接与公司、岗位、城市指向不同记录。" : "";
+      message("收到 " + result.received + " 条，新增 " + result.added + " 条，补全 " +
+        result.updated + " 条，跳过 " + result.skipped + " 条。" + conflicts);
+    }
+
+    for (const id of ["city", "category", "min-score", "applied"]) {
+      byId(id).onchange = () => loadJobs().catch(error => message(error.message, true));
+    }
+    byId("choose").onclick = () => fileInput.click();
+    fileInput.onchange = () => {
+      const [file] = fileInput.files;
+      fileInput.value = "";
+      if (!file) return;
+      run(byId("choose"), "正在导入文件…", async () => {
+        const result = await api("/api/import?" + new URLSearchParams({filename: file.name}), {
+          method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: file,
+        });
+        await loadJobs();
+        showImport(result);
+      });
+    };
+    byId("public").onclick = () => run(byId("public"), "正在拉取 Notion 实习岗位…", async () => {
+      const result = await api("/api/import/public", {method: "POST"});
+      await loadJobs();
+      showImport(result);
+    });
+    byId("score").onclick = () => run(byId("score"), "正在评分，请等待当前批次完成…", async () => {
+      const {scored} = await api("/api/score", {method: "POST"});
+      await loadJobs();
+      message(scored ? "已保存 " + scored + " 条岗位评分。" : "本批次没有新增评分。");
+    });
+    byId("refresh-live").onclick = () => run(byId("refresh-live"), "正在检查岗位更新…", async () => {
+      await loadJobs();
+      message("");
+    });
+    api("/api/mode").then(({live}) => {
+      if (live) {
+        document.body.dataset.live = "";
+        byId("live-tools").hidden = false;
+        message("正在读取官网岗位…");
+      }
+      return loadJobs().then(() => message(""));
+    }).catch(error => message(error.message, true));
+  </script>
+</body>
+</html>

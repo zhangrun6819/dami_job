@@ -1,0 +1,6 @@
+.env
+.venv/
+.uv-cache/
+__pycache__/
+jobs.sqlite3*
+/imports/
